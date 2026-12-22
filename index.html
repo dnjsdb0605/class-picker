@@ -81,6 +81,8 @@
 
   .mark svg { width: 58%; height: 58%; }
 
+  .brand > div { min-width: 0; }
+
   h1 {
     margin: 0;
     font-size: clamp(1.55rem, 2.6vw, 2.6rem);
@@ -311,7 +313,7 @@
   .draw-btn {
     position: relative;
     flex: none;
-    width: clamp(188px, 21vw, 356px);
+    width: clamp(168px, min(21vw, 40vh), 356px);
     aspect-ratio: 1;
     padding: 0;
     display: flex;
@@ -350,6 +352,10 @@
   }
 
   .draw-btn:disabled { cursor: default; }
+
+  .draw-btn.is-restart { background: var(--mint); }
+
+  .draw-btn.is-restart:hover:not(:disabled) { background: #52E2C2; }
 
   .draw-btn:focus-visible,
   .reset-btn:focus-visible {
@@ -416,9 +422,11 @@
   .history {
     display: flex;
     align-items: center;
+    flex-wrap: nowrap;
     gap: clamp(10px, 1.4vw, 20px);
-    min-height: clamp(58px, 7.6vh, 76px);
-    padding: clamp(9px, 1.1vh, 14px) clamp(12px, 1.5vw, 22px);
+    height: clamp(58px, 7.6vh, 76px);
+    padding: 0 clamp(12px, 1.5vw, 22px);
+    overflow: hidden;
     background: var(--cream);
     border: 3px solid var(--ink);
     border-radius: 22px;
@@ -446,12 +454,17 @@
   }
 
   .history-list {
-    flex: 1;
+    flex: 1 1 0%;
+    width: auto;
     min-width: 0;
+    min-height: 0;
+    height: 100%;
     display: flex;
     align-items: center;
+    flex-wrap: nowrap;
     gap: 8px;
     overflow-x: auto;
+    overflow-y: hidden;
     scrollbar-width: none;
     padding: 4px 0;
     -webkit-overflow-scrolling: touch;
@@ -607,7 +620,7 @@
     .controls { gap: 14px; }
 
     .draw-btn {
-      width: clamp(176px, 46vw, 250px);
+      width: clamp(160px, min(46vw, 38vh), 250px);
       box-shadow: 0 10px 0 var(--ink), 0 18px 24px rgba(27, 36, 68, .2);
     }
 
@@ -622,24 +635,41 @@
     .draw-label { font-size: clamp(2.5rem, 10.5vw, 3.8rem); }
     .hint { display: none; }
 
+    /* 기록이 늘어나도 높이가 변하지 않는 2줄 고정 구조 */
     .history {
-      flex-wrap: wrap;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        "title reset"
+        "list list";
+      align-items: center;
       gap: 8px 10px;
-      padding: 12px 14px;
+      height: auto;
+      padding: 12px 14px 10px;
+      overflow: hidden;
       box-shadow: 4px 5px 0 var(--ink);
     }
 
-    .reset-btn { margin-left: auto; }
+    .history-title { grid-area: title; }
+
+    .reset-btn {
+      grid-area: reset;
+      justify-self: end;
+      margin-left: 0;
+    }
 
     .history-list {
-      order: 3;
-      flex: 1 0 100%;
+      grid-area: list;
+      width: 100%;
+      height: 42px;
+      padding: 3px 0;
     }
   }
 
   @media (max-width: 420px) {
-    .sub { font-size: .78rem; }
-    .range { font-size: .8rem; padding: .42em .8em; }
+    .top { gap: 8px; }
+    .sub { font-size: .78rem; line-height: 1.35; }
+    .range { font-size: .78rem; padding: .42em .72em; }
     .prompt { font-size: .92rem; }
   }
 
@@ -647,7 +677,7 @@
     .hint { display: none; }
     .board { padding-top: 14px; padding-bottom: 14px; }
     .app { gap: 10px; padding-top: 14px; padding-bottom: 14px; }
-    .history { min-height: 52px; }
+    .history { height: 52px; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -672,7 +702,7 @@
         <p class="sub">1번부터 25번까지, 두근두근 오늘의 발표자는?</p>
       </div>
     </div>
-    <div class="range" aria-label="1번부터 25번까지">1번 ~ 25번</div>
+    <div class="range" id="remainingBadge">남은 번호 25개</div>
   </header>
 
   <main class="stage">
@@ -709,8 +739,8 @@
           <path d="m15 15 6 6"/>
           <path d="m4 4 5 5"/>
         </svg>
-        <span class="draw-label">뽑기</span>
-        <span class="draw-sub">발표자</span>
+        <span class="draw-label" id="drawLabel">뽑기</span>
+        <span class="draw-sub" id="drawSub">발표자</span>
       </button>
 
       <p class="hint"><kbd>SPACE</kbd> 키로도 뽑을 수 있어요</p>
@@ -725,7 +755,7 @@
         <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
         <path d="M3 3v5h5"/>
       </svg>
-      기록 지우기
+      <span id="resetLabel">기록 지우기</span>
     </button>
   </footer>
 </div>
@@ -738,7 +768,7 @@
 
   var MIN = 1;
   var MAX = 25;
-  var HISTORY_LIMIT = 5;
+  var TOTAL = MAX - MIN + 1;
   var DELAYS = [45, 48, 52, 57, 63, 70, 78, 88, 100, 115, 135, 160, 190];
 
   var board = document.getElementById('board');
@@ -746,20 +776,39 @@
   var captionEl = document.getElementById('caption');
   var promptEl = document.getElementById('prompt');
   var drawBtn = document.getElementById('drawBtn');
+  var drawLabel = document.getElementById('drawLabel');
+  var drawSub = document.getElementById('drawSub');
   var resetBtn = document.getElementById('resetBtn');
+  var resetLabel = document.getElementById('resetLabel');
   var historyList = document.getElementById('historyList');
+  var remainingBadge = document.getElementById('remainingBadge');
   var liveEl = document.getElementById('live');
 
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var rolling = false;
-  var history = [];
+  var history = []; // 이미 뽑힌 번호 (최신순)
   var timer = null;
   var tickIndex = 0;
   var targetNumber = 0;
   var lastShown = 0;
 
-  function randomNumber() {
-    return Math.floor(Math.random() * (MAX - MIN + 1)) + MIN;
+  // 아직 뽑히지 않은 번호만 모읍니다.
+  function getRemaining() {
+    var drawn = {};
+    var i;
+    for (i = 0; i < history.length; i += 1) {
+      drawn[history[i]] = true;
+    }
+
+    var pool = [];
+    for (var n = MIN; n <= MAX; n += 1) {
+      if (!drawn[n]) pool.push(n);
+    }
+    return pool;
+  }
+
+  function pickRandom(list) {
+    return list[Math.floor(Math.random() * list.length)];
   }
 
   function setBoardState(state) {
@@ -774,6 +823,24 @@
     }
   }
 
+  function updateControls(remaining) {
+    if (remaining === 0 && !rolling) {
+      drawBtn.classList.add('is-restart');
+      drawLabel.textContent = '다시';
+      drawSub.textContent = '처음부터';
+      drawBtn.setAttribute('aria-label', '처음부터 다시 시작하기');
+      resetLabel.textContent = '처음부터 다시';
+      remainingBadge.textContent = '모두 뽑았어요!';
+    } else {
+      drawBtn.classList.remove('is-restart');
+      drawLabel.textContent = '뽑기';
+      drawSub.textContent = '발표자';
+      drawBtn.setAttribute('aria-label', '발표자 뽑기');
+      resetLabel.textContent = '기록 지우기';
+      remainingBadge.textContent = '남은 번호 ' + remaining + '개';
+    }
+  }
+
   function renderHistory() {
     historyList.replaceChildren();
 
@@ -782,27 +849,36 @@
       empty.className = 'empty';
       empty.textContent = '아직 뽑은 번호가 없어요';
       historyList.appendChild(empty);
-      return;
+    } else {
+      history.forEach(function (num, index) {
+        var chip = document.createElement('span');
+        chip.className = 'chip' + (index === 0 ? ' latest' : '');
+        chip.appendChild(document.createTextNode(String(num)));
+
+        var small = document.createElement('small');
+        small.textContent = '번';
+        chip.appendChild(small);
+        historyList.appendChild(chip);
+      });
     }
 
-    history.forEach(function (num, index) {
-      var chip = document.createElement('span');
-      chip.className = 'chip' + (index === 0 ? ' latest' : '');
-      chip.appendChild(document.createTextNode(String(num)));
-
-      var small = document.createElement('small');
-      small.textContent = '번';
-      chip.appendChild(small);
-      historyList.appendChild(chip);
-    });
+    updateControls(TOTAL - history.length);
   }
 
   function startDraw() {
     if (rolling) return;
 
+    var remaining = getRemaining();
+
+    // 25명을 모두 뽑았다면 버튼이 '처음부터 다시'로 바뀐 상태입니다.
+    if (remaining.length === 0) {
+      resetAll();
+      return;
+    }
+
     rolling = true;
     clearTimer();
-    targetNumber = randomNumber();
+    targetNumber = pickRandom(remaining);
     tickIndex = 0;
     lastShown = parseInt(numberEl.textContent, 10) || 0;
 
@@ -829,11 +905,12 @@
       return;
     }
 
-    var n;
-    do {
-      n = randomNumber();
-    } while (n === lastShown || n === targetNumber);
+    // 굴러가는 숫자도 아직 뽑히지 않은 번호 중에서만 보여 줍니다.
+    var pool = getRemaining();
+    var candidates = pool.filter(function (n) { return n !== lastShown; });
+    if (candidates.length === 0) candidates = pool;
 
+    var n = pickRandom(candidates);
     lastShown = n;
     numberEl.textContent = String(n);
 
@@ -861,15 +938,23 @@
     void board.offsetWidth;
     board.classList.add('is-result');
 
-    promptEl.textContent = '한 명 더 뽑을까요?';
-    captionEl.textContent = '축하해요! 발표자로 뽑혔어요!';
-    liveEl.textContent = targetNumber + '번이 발표자로 뽑혔습니다.';
+    history.unshift(targetNumber);
+
+    var remaining = TOTAL - history.length;
+
+    if (remaining > 0) {
+      promptEl.textContent = '한 명 더 뽑을까요?';
+      captionEl.textContent = '축하해요! 발표자로 뽑혔어요!';
+      liveEl.textContent = targetNumber + '번이 발표자로 뽑혔습니다. 남은 번호는 ' + remaining + '개입니다.';
+    } else {
+      promptEl.textContent = '모두 뽑았어요!';
+      captionEl.textContent = '25명 모두 발표자로 뽑혔어요!';
+      liveEl.textContent = targetNumber + '번이 마지막 발표자로 뽑혔습니다. 25명을 모두 뽑았습니다. 처음부터 다시 시작할 수 있습니다.';
+    }
 
     drawBtn.disabled = false;
-    history.unshift(targetNumber);
-    if (history.length > HISTORY_LIMIT) history.length = HISTORY_LIMIT;
-    renderHistory();
     resetBtn.disabled = false;
+    renderHistory();
   }
 
   function resetAll() {
@@ -877,15 +962,16 @@
 
     clearTimer();
     history = [];
-    renderHistory();
 
     setBoardState(null);
     numberEl.textContent = '?';
     promptEl.textContent = '준비됐나요?';
     captionEl.textContent = '버튼을 눌러 발표자를 뽑아 보세요!';
-    liveEl.textContent = '기록을 지웠습니다. 다시 뽑아 보세요.';
+    liveEl.textContent = '기록을 지웠습니다. 처음부터 다시 뽑아 보세요.';
+    drawBtn.disabled = false;
     resetBtn.disabled = true;
 
+    renderHistory();
     drawBtn.focus({ preventScroll: true });
   }
 
