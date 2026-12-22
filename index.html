@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#FFE9A9">
+<title>발표자 뽑기 | 1번 ~ 25번</title>
+<style>
+  :root {
+    --bg: #FFE9A9;
+    --ink: #1B2444;
+    --board: #1B2444;
+    --cream: #FFF9EC;
+    --yellow: #FFD43B;
+    --orange: #FF6B3D;
+    --blue: #2F5BFF;
+    --mint: #37D6B0;
+    --font: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Segoe UI", sans-serif;
+    --num: "Arial Black", "Segoe UI Black", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    overflow: hidden;
+    color: var(--ink);
+    font-family: var(--font);
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(rgba(27, 36, 68, .16) 1.7px, transparent 1.8px),
+      radial-gradient(circle at 8% 4%, #FFF5D4 0, transparent 34%),
+      radial-gradient(circle at 96% 98%, #FFD17A 0, transparent 36%);
+    background-size: 28px 28px, 100% 100%, 100% 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button { font-family: inherit; }
+
+  .app {
+    height: 100vh;
+    height: 100svh;
+    max-width: 1680px;
+    margin: 0 auto;
+    padding: clamp(16px, 2.2vw, 32px) clamp(18px, 3vw, 52px);
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: clamp(12px, 1.8vh, 22px);
+  }
+
+  /* ── 상단 ── */
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: clamp(10px, 1.1vw, 16px);
+    min-width: 0;
+  }
+
+  .mark {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: clamp(48px, 4.2vw, 64px);
+    aspect-ratio: 1;
+    color: var(--ink);
+    background: var(--blue);
+    border: 3px solid var(--ink);
+    border-radius: 18px;
+    box-shadow: 4px 4px 0 var(--ink);
+    transform: rotate(-5deg);
+  }
+
+  .mark svg { width: 58%; height: 58%; }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(1.55rem, 2.6vw, 2.6rem);
+    font-weight: 900;
+    letter-spacing: -.055em;
+    line-height: 1.05;
+  }
+
+  .sub {
+    margin: 5px 0 0;
+    font-size: clamp(.82rem, 1.05vw, 1.08rem);
+    font-weight: 800;
+    letter-spacing: -.02em;
+    color: rgba(27, 36, 68, .7);
+  }
+
+  .range {
+    flex: none;
+    padding: .5em 1.1em;
+    font-size: clamp(.88rem, 1.15vw, 1.18rem);
+    font-weight: 900;
+    letter-spacing: -.02em;
+    white-space: nowrap;
+    background: var(--cream);
+    border: 3px solid var(--ink);
+    border-radius: 999px;
+    box-shadow: 3px 3px 0 var(--ink);
+    transform: rotate(1.5deg);
+  }
+
+  /* ── 무대 ── */
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1.72fr) minmax(250px, .78fr);
+    gap: clamp(20px, 2.6vw, 42px);
+    min-height: 0;
+  }
+
+  .board {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    min-height: 0;
+    padding: clamp(18px, 2.4vw, 34px) clamp(16px, 2.6vw, 40px) clamp(18px, 2.6vh, 32px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--cream);
+    background: var(--board);
+    border: 4px solid var(--ink);
+    border-radius: clamp(24px, 2.6vw, 42px);
+    box-shadow: 9px 11px 0 var(--ink);
+  }
+
+  .board::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image: radial-gradient(rgba(255, 255, 255, .085) 2px, transparent 2.2px);
+    background-size: 30px 30px;
+  }
+
+  .rays {
+    position: absolute;
+    z-index: 0;
+    left: 50%;
+    top: 52%;
+    width: min(1500px, 150vh);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    background: repeating-conic-gradient(from 0deg, rgba(255, 212, 59, .17) 0deg 6.5deg, transparent 6.5deg 18deg);
+    -webkit-mask-image: radial-gradient(circle, #000 0 46%, transparent 68%);
+    mask-image: radial-gradient(circle, #000 0 46%, transparent 68%);
+    opacity: 0;
+    transition: opacity .3s ease;
+  }
+
+  .board.is-rolling .rays { opacity: .5; animation: spin 16s linear infinite; }
+  .board.is-result .rays { opacity: 1; animation: spin 34s linear infinite; }
+
+  .board-head {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .label {
+    padding: .42em 1.05em;
+    font-size: clamp(.98rem, 1.45vw, 1.45rem);
+    font-weight: 900;
+    letter-spacing: -.03em;
+    line-height: 1.2;
+    color: var(--ink);
+    background: var(--yellow);
+    border: 3px solid var(--ink);
+    border-radius: 999px;
+    box-shadow: 3px 3px 0 #0F1733;
+    transform: rotate(-2deg);
+    white-space: nowrap;
+  }
+
+  .sparkles {
+    display: flex;
+    align-items: center;
+    gap: clamp(5px, .7vw, 10px);
+    line-height: 1;
+  }
+
+  .sparkles svg { display: block; width: clamp(20px, 2.3vw, 34px); height: auto; }
+  .sparkles svg:nth-child(1) { color: var(--yellow); animation: twinkle 2.4s ease-in-out infinite; }
+  .sparkles svg:nth-child(2) { color: var(--orange); width: clamp(13px, 1.5vw, 22px); animation: twinkle 2.4s .5s ease-in-out infinite; }
+  .sparkles svg:nth-child(3) { color: var(--mint); width: clamp(16px, 1.8vw, 26px); animation: twinkle 2.4s 1s ease-in-out infinite; }
+
+  .number-zone {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .number-line {
+    position: relative;
+    display: inline-block;
+    font-family: var(--num);
+    font-weight: 900;
+    font-size: clamp(9rem, min(24vw, 43vh), 27rem);
+    line-height: .8;
+    letter-spacing: -.06em;
+    white-space: nowrap;
+  }
+
+  .number {
+    display: block;
+    color: var(--cream);
+    text-shadow: 0 8px 0 rgba(0, 0, 0, .24);
+  }
+
+  .board:not(.is-rolling):not(.is-result) .number { animation: float 3.4s ease-in-out infinite; }
+
+  .unit {
+    position: absolute;
+    left: calc(100% + .04em);
+    bottom: .06em;
+    font-family: var(--font);
+    font-size: .25em;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -.06em;
+    color: var(--yellow);
+    opacity: 0;
+    transform: translateY(.35em);
+    transition: opacity .2s ease, transform .25s ease;
+    text-shadow: none;
+  }
+
+  .board.is-rolling .unit,
+  .board.is-result .unit {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .board.is-rolling .number { color: var(--cream); }
+
+  .board.is-result .number {
+    color: var(--yellow);
+    text-shadow: 0 8px 0 #0F1733;
+    animation: pop .6s cubic-bezier(.2, 1.45, .35, 1) both;
+  }
+
+  .board.is-result .unit {
+    color: var(--cream);
+    animation: unitPop .5s .12s cubic-bezier(.2, 1.45, .35, 1) both;
+  }
+
+  .caption {
+    position: relative;
+    z-index: 1;
+    margin: 0;
+    min-height: 1.45em;
+    text-align: center;
+    font-size: clamp(1rem, 1.7vw, 1.65rem);
+    font-weight: 800;
+    letter-spacing: -.035em;
+    line-height: 1.45;
+    color: #E4EAFF;
+  }
+
+  .board.is-result .caption { color: var(--yellow); }
+
+  /* ── 오른쪽 조작부 ── */
+  .controls {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(12px, 2.1vh, 24px);
+  }
+
+  .prompt {
+    margin: 0;
+    padding: .45em 1.25em;
+    font-size: clamp(.98rem, 1.4vw, 1.4rem);
+    font-weight: 900;
+    letter-spacing: -.03em;
+    line-height: 1.35;
+    white-space: nowrap;
+    background: var(--cream);
+    border: 3px solid var(--ink);
+    border-radius: 999px;
+    box-shadow: 4px 4px 0 var(--ink);
+    transform: rotate(-1.5deg);
+  }
+
+  .draw-btn {
+    position: relative;
+    flex: none;
+    width: clamp(188px, 21vw, 356px);
+    aspect-ratio: 1;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(4px, .9vh, 12px);
+    color: var(--ink);
+    background: var(--orange);
+    border: 5px solid var(--ink);
+    border-radius: 50%;
+    box-shadow: 0 14px 0 var(--ink), 0 26px 30px rgba(27, 36, 68, .22);
+    cursor: pointer;
+    user-select: none;
+    transition: transform .14s ease, box-shadow .14s ease, background-color .18s ease;
+  }
+
+  .draw-btn::before {
+    content: "";
+    position: absolute;
+    inset: clamp(9px, .9vw, 15px);
+    border: 3px dashed rgba(27, 36, 68, .32);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  .draw-btn:hover:not(:disabled) {
+    background: #FF7B50;
+    transform: translateY(-4px) rotate(-1deg);
+    box-shadow: 0 18px 0 var(--ink), 0 32px 34px rgba(27, 36, 68, .24);
+  }
+
+  .draw-btn:active:not(:disabled) {
+    transform: translateY(10px);
+    box-shadow: 0 4px 0 var(--ink), 0 9px 14px rgba(27, 36, 68, .2);
+  }
+
+  .draw-btn:disabled { cursor: default; }
+
+  .draw-btn:focus-visible,
+  .reset-btn:focus-visible {
+    outline: 5px solid var(--blue);
+    outline-offset: 6px;
+  }
+
+  .draw-icon {
+    width: clamp(38px, 4.1vw, 66px);
+    height: auto;
+    color: var(--ink);
+  }
+
+  .draw-btn:disabled .draw-icon { animation: spin .85s linear infinite; }
+
+  .draw-label {
+    font-size: clamp(2.7rem, 5.2vw, 5.4rem);
+    font-weight: 900;
+    letter-spacing: -.07em;
+    line-height: 1;
+    margin-left: -.04em;
+  }
+
+  .draw-sub {
+    font-size: clamp(.82rem, 1.1vw, 1.15rem);
+    font-weight: 900;
+    letter-spacing: .28em;
+    margin-left: .28em;
+    opacity: .72;
+    line-height: 1;
+  }
+
+  .hint {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    text-align: center;
+    font-size: clamp(.82rem, 1.02vw, 1.04rem);
+    font-weight: 800;
+    letter-spacing: -.02em;
+    line-height: 1.5;
+    color: rgba(27, 36, 68, .78);
+  }
+
+  kbd {
+    display: inline-block;
+    padding: .12em .55em .18em;
+    font-family: inherit;
+    font-size: .84em;
+    font-weight: 900;
+    letter-spacing: .04em;
+    color: var(--ink);
+    background: var(--cream);
+    border: 2px solid var(--ink);
+    border-bottom-width: 4px;
+    border-radius: 7px;
+    line-height: 1.2;
+  }
+
+  /* ── 최근 결과 ── */
+  .history {
+    display: flex;
+    align-items: center;
+    gap: clamp(10px, 1.4vw, 20px);
+    min-height: clamp(58px, 7.6vh, 76px);
+    padding: clamp(9px, 1.1vh, 14px) clamp(12px, 1.5vw, 22px);
+    background: var(--cream);
+    border: 3px solid var(--ink);
+    border-radius: 22px;
+    box-shadow: 5px 6px 0 var(--ink);
+  }
+
+  .history-title {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: clamp(.88rem, 1.1vw, 1.08rem);
+    font-weight: 900;
+    letter-spacing: -.03em;
+    white-space: nowrap;
+  }
+
+  .history-title::before {
+    content: "";
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--orange);
+    border: 2px solid var(--ink);
+  }
+
+  .history-list {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 4px 0;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .history-list::-webkit-scrollbar { display: none; }
+
+  .empty {
+    font-size: clamp(.8rem, .98vw, .98rem);
+    font-weight: 700;
+    letter-spacing: -.02em;
+    color: rgba(27, 36, 68, .55);
+    white-space: nowrap;
+  }
+
+  .chip {
+    flex: none;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 2px;
+    padding: 4px 11px 6px;
+    font-family: var(--num);
+    font-size: clamp(.98rem, 1.3vw, 1.32rem);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -.03em;
+    color: var(--ink);
+    background: #FFFFFF;
+    border: 2.5px solid var(--ink);
+    border-radius: 12px;
+    white-space: nowrap;
+  }
+
+  .chip small {
+    font-family: var(--font);
+    font-size: .62em;
+    font-weight: 900;
+    letter-spacing: -.04em;
+  }
+
+  .chip.latest {
+    background: var(--yellow);
+    box-shadow: 2px 2px 0 var(--ink);
+    animation: chipIn .34s cubic-bezier(.2, 1.45, .4, 1) both;
+  }
+
+  .reset-btn {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 14px;
+    font-size: clamp(.8rem, .98vw, .98rem);
+    font-weight: 900;
+    letter-spacing: -.03em;
+    line-height: 1.2;
+    color: var(--ink);
+    background: var(--bg);
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    box-shadow: 3px 3px 0 var(--ink);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform .12s ease, box-shadow .12s ease;
+  }
+
+  .reset-btn svg { width: 17px; height: 17px; flex: none; }
+
+  .reset-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 4px 5px 0 var(--ink);
+  }
+
+  .reset-btn:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 1px 1px 0 var(--ink);
+  }
+
+  .reset-btn:disabled {
+    opacity: .38;
+    cursor: default;
+    box-shadow: none;
+    transform: translateY(2px);
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* ── 애니메이션 ── */
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(-1.5%) rotate(-2deg); }
+    50% { transform: translateY(1.5%) rotate(2deg); }
+  }
+
+  @keyframes pop {
+    0% { transform: scale(.45) rotate(-7deg); opacity: .2; }
+    58% { transform: scale(1.13) rotate(3deg); opacity: 1; }
+    80% { transform: scale(.97) rotate(-1deg); }
+    100% { transform: scale(1) rotate(0); opacity: 1; }
+  }
+
+  @keyframes unitPop {
+    0% { transform: translateY(.5em) scale(.5) rotate(10deg); opacity: 0; }
+    100% { transform: translateY(0) scale(1) rotate(0); opacity: 1; }
+  }
+
+  @keyframes twinkle {
+    0%, 100% { transform: scale(1) rotate(0); opacity: 1; }
+    50% { transform: scale(.72) rotate(18deg); opacity: .55; }
+  }
+
+  @keyframes chipIn {
+    0% { transform: scale(.4) translateY(10px); opacity: 0; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+  }
+
+  /* ── 작은 화면 ── */
+  @media (max-width: 900px) {
+    body { overflow: auto; }
+
+    .app {
+      height: auto;
+      min-height: 100svh;
+      padding: 18px 16px 28px;
+      gap: 16px;
+    }
+
+    .stage {
+      grid-template-columns: 1fr;
+      gap: 22px;
+    }
+
+    .board {
+      min-height: clamp(310px, 50vh, 470px);
+      padding: 18px 14px 22px;
+      border-radius: 28px;
+      box-shadow: 6px 8px 0 var(--ink);
+    }
+
+    .number-line { font-size: clamp(7.8rem, 38vw, 15rem); }
+
+    .controls { gap: 14px; }
+
+    .draw-btn {
+      width: clamp(176px, 46vw, 250px);
+      box-shadow: 0 10px 0 var(--ink), 0 18px 24px rgba(27, 36, 68, .2);
+    }
+
+    .draw-btn:hover:not(:disabled) {
+      box-shadow: 0 13px 0 var(--ink), 0 22px 26px rgba(27, 36, 68, .22);
+    }
+
+    .draw-btn:active:not(:disabled) {
+      box-shadow: 0 3px 0 var(--ink), 0 7px 10px rgba(27, 36, 68, .2);
+    }
+
+    .draw-label { font-size: clamp(2.5rem, 10.5vw, 3.8rem); }
+    .hint { display: none; }
+
+    .history {
+      flex-wrap: wrap;
+      gap: 8px 10px;
+      padding: 12px 14px;
+      box-shadow: 4px 5px 0 var(--ink);
+    }
+
+    .reset-btn { margin-left: auto; }
+
+    .history-list {
+      order: 3;
+      flex: 1 0 100%;
+    }
+  }
+
+  @media (max-width: 420px) {
+    .sub { font-size: .78rem; }
+    .range { font-size: .8rem; padding: .42em .8em; }
+    .prompt { font-size: .92rem; }
+  }
+
+  @media (max-height: 620px) and (min-width: 901px) {
+    .hint { display: none; }
+    .board { padding-top: 14px; padding-bottom: 14px; }
+    .app { gap: 10px; padding-top: 14px; padding-bottom: 14px; }
+    .history { min-height: 52px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.8c.6 5.7 4.5 9.6 10.2 10.2C16.5 12.6 12.6 16.5 12 22.2 11.4 16.5 7.5 12.6 1.8 12 7.5 11.4 11.4 7.5 12 1.8Z"/></svg>
+      </div>
+      <div>
+        <h1>발표자 뽑기</h1>
+        <p class="sub">1번부터 25번까지, 두근두근 오늘의 발표자는?</p>
+      </div>
+    </div>
+    <div class="range" aria-label="1번부터 25번까지">1번 ~ 25번</div>
+  </header>
+
+  <main class="stage">
+    <section class="board" id="board" aria-labelledby="boardLabel">
+      <div class="rays" aria-hidden="true"></div>
+
+      <div class="board-head">
+        <span class="label" id="boardLabel">오늘의 발표자</span>
+        <span class="sparkles" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.8c.6 5.7 4.5 9.6 10.2 10.2C16.5 12.6 12.6 16.5 12 22.2 11.4 16.5 7.5 12.6 1.8 12 7.5 11.4 11.4 7.5 12 1.8Z"/></svg>
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.8c.6 5.7 4.5 9.6 10.2 10.2C16.5 12.6 12.6 16.5 12 22.2 11.4 16.5 7.5 12.6 1.8 12 7.5 11.4 11.4 7.5 12 1.8Z"/></svg>
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.8c.6 5.7 4.5 9.6 10.2 10.2C16.5 12.6 12.6 16.5 12 22.2 11.4 16.5 7.5 12.6 1.8 12 7.5 11.4 11.4 7.5 12 1.8Z"/></svg>
+        </span>
+      </div>
+
+      <div class="number-zone" aria-hidden="true">
+        <div class="number-line">
+          <span class="number" id="number">?</span>
+          <span class="unit">번</span>
+        </div>
+      </div>
+
+      <p class="caption" id="caption">버튼을 눌러 발표자를 뽑아 보세요!</p>
+    </section>
+
+    <section class="controls" aria-label="발표자 뽑기 조작">
+      <p class="prompt" id="prompt">준비됐나요?</p>
+
+      <button class="draw-btn" id="drawBtn" type="button" aria-label="발표자 뽑기">
+        <svg class="draw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M16 3h5v5"/>
+          <path d="M4 20 21 3"/>
+          <path d="M21 16v5h-5"/>
+          <path d="m15 15 6 6"/>
+          <path d="m4 4 5 5"/>
+        </svg>
+        <span class="draw-label">뽑기</span>
+        <span class="draw-sub">발표자</span>
+      </button>
+
+      <p class="hint"><kbd>SPACE</kbd> 키로도 뽑을 수 있어요</p>
+    </section>
+  </main>
+
+  <footer class="history" aria-label="최근 결과">
+    <span class="history-title">최근 결과</span>
+    <div class="history-list" id="historyList"></div>
+    <button class="reset-btn" id="resetBtn" type="button" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+        <path d="M3 3v5h5"/>
+      </svg>
+      기록 지우기
+    </button>
+  </footer>
+</div>
+
+<div class="sr-only" id="live" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var MIN = 1;
+  var MAX = 25;
+  var HISTORY_LIMIT = 5;
+  var DELAYS = [45, 48, 52, 57, 63, 70, 78, 88, 100, 115, 135, 160, 190];
+
+  var board = document.getElementById('board');
+  var numberEl = document.getElementById('number');
+  var captionEl = document.getElementById('caption');
+  var promptEl = document.getElementById('prompt');
+  var drawBtn = document.getElementById('drawBtn');
+  var resetBtn = document.getElementById('resetBtn');
+  var historyList = document.getElementById('historyList');
+  var liveEl = document.getElementById('live');
+
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var rolling = false;
+  var history = [];
+  var timer = null;
+  var tickIndex = 0;
+  var targetNumber = 0;
+  var lastShown = 0;
+
+  function randomNumber() {
+    return Math.floor(Math.random() * (MAX - MIN + 1)) + MIN;
+  }
+
+  function setBoardState(state) {
+    board.classList.remove('is-rolling', 'is-result');
+    if (state) board.classList.add('is-' + state);
+  }
+
+  function clearTimer() {
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
+  }
+
+  function renderHistory() {
+    historyList.replaceChildren();
+
+    if (history.length === 0) {
+      var empty = document.createElement('span');
+      empty.className = 'empty';
+      empty.textContent = '아직 뽑은 번호가 없어요';
+      historyList.appendChild(empty);
+      return;
+    }
+
+    history.forEach(function (num, index) {
+      var chip = document.createElement('span');
+      chip.className = 'chip' + (index === 0 ? ' latest' : '');
+      chip.appendChild(document.createTextNode(String(num)));
+
+      var small = document.createElement('small');
+      small.textContent = '번';
+      chip.appendChild(small);
+      historyList.appendChild(chip);
+    });
+  }
+
+  function startDraw() {
+    if (rolling) return;
+
+    rolling = true;
+    clearTimer();
+    targetNumber = randomNumber();
+    tickIndex = 0;
+    lastShown = parseInt(numberEl.textContent, 10) || 0;
+
+    setBoardState('rolling');
+    drawBtn.disabled = true;
+    resetBtn.disabled = true;
+    promptEl.textContent = '두구두구...';
+    captionEl.textContent = '누가 나올까요?';
+    liveEl.textContent = '발표자를 뽑는 중입니다.';
+
+    if (reduceMotion) {
+      finishDraw();
+      return;
+    }
+
+    tick();
+  }
+
+  function tick() {
+    if (!rolling) return;
+
+    if (tickIndex >= DELAYS.length) {
+      finishDraw();
+      return;
+    }
+
+    var n;
+    do {
+      n = randomNumber();
+    } while (n === lastShown || n === targetNumber);
+
+    lastShown = n;
+    numberEl.textContent = String(n);
+
+    if (typeof numberEl.animate === 'function') {
+      numberEl.animate(
+        [
+          { transform: 'translateY(-5px) scale(1.03)' },
+          { transform: 'translateY(0) scale(1)' }
+        ],
+        { duration: 130, easing: 'ease-out' }
+      );
+    }
+
+    var delay = DELAYS[tickIndex];
+    tickIndex += 1;
+    timer = setTimeout(tick, delay);
+  }
+
+  function finishDraw() {
+    clearTimer();
+    rolling = false;
+
+    numberEl.textContent = String(targetNumber);
+    board.classList.remove('is-rolling', 'is-result');
+    void board.offsetWidth;
+    board.classList.add('is-result');
+
+    promptEl.textContent = '한 명 더 뽑을까요?';
+    captionEl.textContent = '축하해요! 발표자로 뽑혔어요!';
+    liveEl.textContent = targetNumber + '번이 발표자로 뽑혔습니다.';
+
+    drawBtn.disabled = false;
+    history.unshift(targetNumber);
+    if (history.length > HISTORY_LIMIT) history.length = HISTORY_LIMIT;
+    renderHistory();
+    resetBtn.disabled = false;
+  }
+
+  function resetAll() {
+    if (rolling) return;
+
+    clearTimer();
+    history = [];
+    renderHistory();
+
+    setBoardState(null);
+    numberEl.textContent = '?';
+    promptEl.textContent = '준비됐나요?';
+    captionEl.textContent = '버튼을 눌러 발표자를 뽑아 보세요!';
+    liveEl.textContent = '기록을 지웠습니다. 다시 뽑아 보세요.';
+    resetBtn.disabled = true;
+
+    drawBtn.focus({ preventScroll: true });
+  }
+
+  drawBtn.addEventListener('click', startDraw);
+  resetBtn.addEventListener('click', resetAll);
+
+  document.addEventListener('keydown', function (event) {
+    if (event.code !== 'Space' && event.key !== ' ') return;
+    if (event.repeat) return;
+
+    var target = event.target;
+    if (target && typeof target.closest === 'function' && target.closest('button')) {
+      return;
+    }
+
+    event.preventDefault();
+    startDraw();
+  });
+
+  resetBtn.disabled = true;
+  renderHistory();
+})();
+</script>
+</body>
+</html>
